@@ -5,7 +5,11 @@ import requests
 from concurrent.futures import ThreadPoolExecutor
 
 from weblate.addons.base import BaseAddon
-from weblate.addons.events import EVENT_POST_COMMIT, EVENT_UPDATE_REMOTE_BRANCH
+from weblate.addons.events import (
+    EVENT_POST_COMMIT,
+    EVENT_POST_UPDATE,
+    EVENT_UPDATE_REMOTE_BRANCH,
+)
 from weblate.addons.models import Addon
 from weblate.logger import LOGGER
 from weblate.trans.models import Component
@@ -27,6 +31,7 @@ class NotifyLexicon(BaseAddon):
 
     events = (
         EVENT_POST_COMMIT,
+        EVENT_POST_UPDATE,
         EVENT_UPDATE_REMOTE_BRANCH,
     )
     name = "weblate.vendasta.notifylexicon"
@@ -39,6 +44,14 @@ class NotifyLexicon(BaseAddon):
 
     def post_commit(self, component, translation=None):
         """Notify Lexicon after committing changes."""
+        self.notify_lexicon(component)
+
+    def post_update(self, component, previous_head: str, skip_push: bool):
+        """Notify Lexicon after Weblate has re-read the files, e.g. after a file upload.
+
+        A file upload commits before Weblate parses the new file into its database,
+        so the post_commit notification can make Lexicon read the old strings.
+        """
         self.notify_lexicon(component)
 
     def notify_lexicon(self, component, update_linked_components=False):
