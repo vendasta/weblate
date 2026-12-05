@@ -47,11 +47,7 @@ class NotifyLexicon(BaseAddon):
         self.notify_lexicon(component)
 
     def post_update(self, component, previous_head: str, skip_push: bool):
-        """Notify Lexicon after Weblate has re-read the files, e.g. after a file upload.
-
-        A file upload commits before Weblate parses the new file into its database,
-        so the post_commit notification can make Lexicon read the old strings.
-        """
+        """Notify Lexicon after Weblate has parsed the files, e.g. after an upload."""
         self.notify_lexicon(component)
 
     def notify_lexicon(self, component, update_linked_components=False):
