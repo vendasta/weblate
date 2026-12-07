@@ -40,6 +40,7 @@ ENV PYTHONUNBUFFERED=1
 COPY setup-ci.py /usr/src/setup.py
 COPY requirements.txt /usr/src/
 COPY requirements-optional.txt /usr/src/
+COPY constraints-vendasta.txt /usr/src/
 COPY README.md /usr/src/
 COPY setup.py /usr/src/
 COPY weblate /usr/src/weblate/
@@ -108,12 +109,12 @@ RUN \
   && cd  /usr/src/weblate/ \
   && bundle install \
   && bundle clean --force \
-  && python3 -m pip install --upgrade pip \
-  && pip3 install --force-reinstall --no-binary :all: cffi \
-  && pip3 install supervisor \
-  && pip3 install git+https://github.com/nijel/supervisor-stdout \
-  && pip3 install translate-toolkit \
-  && pip3 install -e /usr/src \
+  && python3 -m pip install pip==24.3.1 \
+  && pip3 install -c /usr/src/constraints-vendasta.txt --force-reinstall --no-binary :all: cffi \
+  && pip3 install -c /usr/src/constraints-vendasta.txt supervisor \
+  && pip3 install -c /usr/src/constraints-vendasta.txt git+https://github.com/nijel/supervisor-stdout \
+  && pip3 install -c /usr/src/constraints-vendasta.txt translate-toolkit \
+  && pip3 install -c /usr/src/constraints-vendasta.txt -e /usr/src \
   && python -c 'from phply.phpparse import make_parser; make_parser()' \
   && ln -s /usr/local/share/weblate/examples/ /app/ \
   && apt-get -y purge \
