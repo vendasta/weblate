@@ -54,7 +54,13 @@ RUN printf '%s\n' \
     "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT} bullseye main" \
     "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT} bullseye-updates main" \
     "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT} bullseye-security main" \
-    > /etc/apt/sources.list
+    > /etc/apt/sources.list \
+  && printf '%s\n' \
+    'Acquire::Retries "20";' \
+    'Acquire::http::Timeout "120";' \
+    'Acquire::Queue-Mode "access";' \
+    'Acquire::http::Pipeline-Depth "0";' \
+    > /etc/apt/apt.conf.d/80-snapshot-retries
 
 # Install dependencies
 # hadolint ignore=DL3008,DL3013,SC2046,DL3003
