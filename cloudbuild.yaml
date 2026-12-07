@@ -1,10 +1,9 @@
 steps:
   - name: 'gcr.io/cloud-builders/docker'
-    args: ['build', '--file=./mscli-Dockerfile', '--tag=gcr.io/$PROJECT_ID/weblate:$BUILD_ID', '.']
-images: ['gcr.io/$PROJECT_ID/weblate:$BUILD_ID']
+    args: ['run', '--rm', '--entrypoint', 'pip', 'gcr.io/$PROJECT_ID/weblate:3ec930b4-f3a6-4294-a468-ee4f77662f59', '--version']
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['run', '--rm', '--entrypoint', 'pip', 'gcr.io/$PROJECT_ID/weblate:3ec930b4-f3a6-4294-a468-ee4f77662f59', 'list', '--format=freeze']
 tags:
   - Weblate
-timeout: 1200s
-options:
-  machineType: N1_HIGHCPU_8
-
+  - inventory
+timeout: 600s
