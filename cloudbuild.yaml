@@ -19,6 +19,13 @@ steps:
         inventory "gcr.io/$PROJECT_ID/weblate:$BUILD_ID" > built.txt
         diff running.txt built.txt
         echo "Python packages, Ruby gems and the pg_dump major version match the running image"
+        debian() {
+          docker run --rm --entrypoint dpkg-query "$$1" -W
+        }
+        debian "${_RUNNING_IMAGE}" > running-debian.txt
+        debian "gcr.io/$PROJECT_ID/weblate:$BUILD_ID" > built-debian.txt
+        echo "Debian packages that differ from the running image (for information):"
+        diff running-debian.txt built-debian.txt || true
 
   - id: start-and-health-check
     name: 'gcr.io/cloud-builders/docker'

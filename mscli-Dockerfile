@@ -46,6 +46,16 @@ COPY setup.py /usr/src/
 COPY weblate /usr/src/weblate/
 COPY Gemfile /usr/src/weblate/
 
+# Debian 11 packages as published the day the running image was built.
+# The live mirrors are dropping Debian 11 packages, and this keeps a rebuild
+# on the same system libraries.
+ARG DEBIAN_SNAPSHOT=20241106T000000Z
+RUN printf '%s\n' \
+    "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT} bullseye main" \
+    "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT} bullseye-updates main" \
+    "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT} bullseye-security main" \
+    > /etc/apt/sources.list
+
 # Install dependencies
 # hadolint ignore=DL3008,DL3013,SC2046,DL3003
 RUN \
@@ -98,14 +108,14 @@ RUN \
     xz-utils \
     vim \
   && c_rehash \
-  && echo "deb http://apt.postgresql.org/pub/repos/apt bullseye-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
+  && echo "deb http://apt-archive.postgresql.org/pub/repos/apt bullseye-pgdg-archive main" > /etc/apt/sources.list.d/pgdg.list \
   && curl -L https://www.postgresql.org/media/keys/ACCC4CF8.asc | apt-key add - \
   && apt-get update \
-  && if apt-cache show postgresql-client-15 > /dev/null 2>&1 ; then \
-        apt-get install --no-install-recommends -y postgresql-client-15 ; \
-    else \
-        apt-get install --no-install-recommends -y postgresql-client ; \
-    fi \
+  && apt-get install --no-install-recommends -y \
+    postgresql-client-15=15.8-1.pgdg110+1 \
+    postgresql-client-common=264.pgdg110+1 \
+    libpq5=17.0-1.pgdg110+1 \
+    libpq-dev=17.0-1.pgdg110+1 \
   && cd  /usr/src/weblate/ \
   && bundle install \
   && bundle clean --force \
