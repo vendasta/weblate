@@ -1,10 +1,10 @@
 steps:
   - name: 'gcr.io/cloud-builders/docker'
-    args: ['build', '--file=./mscli-Dockerfile', '--tag=gcr.io/$PROJECT_ID/weblate:$BUILD_ID', '.']
+    args: ['build', '--file=./hotfix.Dockerfile', '--tag=gcr.io/$PROJECT_ID/weblate:$BUILD_ID', '.']
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['run', '--rm', '--entrypoint', 'grep', 'gcr.io/$PROJECT_ID/weblate:$BUILD_ID', '-n', '"mime_type": "text/plain"', '/usr/src/weblate/machinery/googlev3.py']
 images: ['gcr.io/$PROJECT_ID/weblate:$BUILD_ID']
 tags:
   - Weblate
+  - hotfix-948
 timeout: 1200s
-options:
-  machineType: N1_HIGHCPU_8
-
