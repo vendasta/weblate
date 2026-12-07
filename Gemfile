@@ -1,2 +1,8 @@
 source 'https://rubygems.org'
 gem 'licensee', '= 9.16.0'
+gem 'addressable', '= 2.8.7'
+gem 'base64', '= 0.2.0'
+gem 'nokogiri', '= 1.15.6'
+gem 'rugged', '= 1.7.2'
+gem 'sawyer', '= 0.9.2'
+gem 'thor', '= 1.3.2'
