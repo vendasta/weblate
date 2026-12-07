@@ -1,6 +1,6 @@
 steps:
   - name: 'gcr.io/cloud-builders/docker'
-    args: ['run', '--rm', '--entrypoint', 'bash', 'gcr.io/$PROJECT_ID/weblate:3ec930b4-f3a6-4294-a468-ee4f77662f59', '-c', 'pip --version; python3 --version; cat /etc/debian_version; echo PKGS $$(pip list --format=freeze | tr "\n" " ")']
+    args: ['run', '--rm', '--entrypoint', 'bash', 'gcr.io/$PROJECT_ID/weblate:3ec930b4-f3a6-4294-a468-ee4f77662f59', '-c', 'echo PGDUMP $$(pg_dump --version); echo RUBY $$(ruby --version 2>&1); echo GEMLOCK $$(tr "\n" "|" < /usr/src/weblate/Gemfile.lock); echo DPKGCOUNT $$(dpkg-query -W | wc -l); echo PGDG $$(dpkg-query -W -f="\$${Package}=\$${Version} " "postgresql-client*" 2>&1)']
 tags:
   - Weblate
   - inventory
