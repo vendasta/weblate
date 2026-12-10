@@ -1,10 +1,62 @@
+substitutions:
+  _RUNNING_IMAGE: gcr.io/repcore-prod/weblate:3ec930b4-f3a6-4294-a468-ee4f77662f59
 steps:
-  - name: 'gcr.io/cloud-builders/docker'
+  - id: build
+    name: 'gcr.io/cloud-builders/docker'
     args: ['build', '--file=./mscli-Dockerfile', '--tag=gcr.io/$PROJECT_ID/weblate:$BUILD_ID', '.']
+
+  - id: same-packages-as-running-image
+    name: 'gcr.io/cloud-builders/docker'
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        inventory() {
+          docker run --rm --entrypoint bash "$$1" -c 'pip list --format=freeze; gem list --local; echo -n "pg_dump major "; pg_dump --version | cut -d" " -f3 | cut -d. -f1' | sort -f
+        }
+        inventory "${_RUNNING_IMAGE}" > running.txt
+        inventory "gcr.io/$PROJECT_ID/weblate:$BUILD_ID" > built.txt
+        diff running.txt built.txt
+        echo "Python packages, Ruby gems and the pg_dump major version match the running image"
+        debian() {
+          docker run --rm --entrypoint dpkg-query "$$1" -W
+        }
+        debian "${_RUNNING_IMAGE}" > running-debian.txt
+        debian "gcr.io/$PROJECT_ID/weblate:$BUILD_ID" > built-debian.txt
+        echo "Debian packages that differ from the running image (for information):"
+        diff running-debian.txt built-debian.txt || true
+
+  - id: start-and-health-check
+    name: 'gcr.io/cloud-builders/docker'
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        set -euo pipefail
+        docker run -d --name=weblate-ci-db --network=cloudbuild -e POSTGRES_HOST_AUTH_METHOD=trust mirror.gcr.io/library/postgres:15
+        docker run -d --name=weblate-ci-redis --network=cloudbuild mirror.gcr.io/library/redis:7
+        docker run -d --name=weblate-ci --network=cloudbuild \
+          -e WEBLATE_SITE_DOMAIN=localhost -e WEBLATE_ADMIN_NAME="Weblate CI" -e WEBLATE_ADMIN_EMAIL=weblate-ci@example.com \
+          -e POSTGRES_HOST=weblate-ci-db -e POSTGRES_PORT=5432 -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD= -e POSTGRES_DATABASE=postgres \
+          -e REDIS_HOST=weblate-ci-redis \
+          "gcr.io/$PROJECT_ID/weblate:$BUILD_ID"
+        for attempt in $$(seq 1 120); do
+          if docker exec weblate-ci curl -fsS -o /dev/null http://localhost:8080/healthz/ \
+            && docker exec weblate-ci curl -fsS -o /dev/null http://localhost:8080/api/; then
+            echo "Weblate started and answers /healthz/ and /api/"
+            exit 0
+          fi
+          if [ "$$(docker inspect -f '{{.State.Running}}' weblate-ci)" != "true" ]; then
+            break
+          fi
+          sleep 5
+        done
+        docker logs weblate-ci 2>&1 | tail -n 200
+        exit 1
 images: ['gcr.io/$PROJECT_ID/weblate:$BUILD_ID']
 tags:
   - Weblate
-timeout: 1200s
+timeout: 3000s
 options:
   machineType: N1_HIGHCPU_8
-
